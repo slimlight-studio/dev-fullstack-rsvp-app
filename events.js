@@ -47,9 +47,9 @@ async function submitRSVP(event, eventId) {
         event.target.reset();
         
         // Wait a bit before refreshing to let user see the success message
-        setTimeout(() => {
-            openEventModal(eventId);
-            loadEventStats(eventId);
+        setTimeout(async () => {
+            // openEventModal re-fetches details, stats and attendees and re-renders the modal
+            await openEventModal(eventId);
         }, 1000); 
     } catch (error) {
       // Prefer backend error message (e.g., duplicate RSVP) if available
@@ -129,18 +129,6 @@ function displayEvents(events) {
             </div>
         </div>
     `).join('');
-}
-
-/* ===== Load and display simple Yes/No counts =====
-// Called from within the modal to keep stats fresh after an RSVP. */
-async function loadEventStats(eventId) {
-    try {
-        const stats = await fetchEventStats(eventId);
-        document.getElementById(`yes-${eventId}`).textContent = stats.Yes || 0;
-        document.getElementById(`no-${eventId}`).textContent = stats.No || 0;
-    } catch (error) {
-        console.error('Error loading stats:', error);
-    }
 }
 
 /* ===== Open the event details modal =====
