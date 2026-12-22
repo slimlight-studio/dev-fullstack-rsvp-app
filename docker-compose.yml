@@ -1,0 +1,28 @@
+services:
+  app:
+    image: slimlight/dev-fullstack-rsvp-app:${IMAGE_TAG:-dev}
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      IMAGE_TAG: ${IMAGE_TAG:-dev}
+      API_BASE_URL: ${API_BASE_URL:-}
+      USE_AWS: ${USE_AWS:-false}
+      DATA_FILE: /app/data/rsvp.json
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.rule=Host(`${TEST_HOST}`)
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.entrypoints=websecure
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.tls.certresolver=letsencrypt
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.middlewares=${COMPOSE_PROJECT_NAME}-auth
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}-http.rule=Host(`${TEST_HOST}`)
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}-http.entrypoints=web
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}-http.middlewares=${COMPOSE_PROJECT_NAME}-redirect
+      - traefik.http.middlewares.${COMPOSE_PROJECT_NAME}-redirect.redirectscheme.scheme=https
+      - traefik.http.middlewares.${COMPOSE_PROJECT_NAME}-auth.basicauth.users=${TEST_AUTH}
+      - traefik.http.services.${COMPOSE_PROJECT_NAME}.loadbalancer.server.port=3000
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 5s
+      timeout: 2s
+      retries: 12
